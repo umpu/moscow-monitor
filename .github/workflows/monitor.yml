@@ -75,7 +75,12 @@ jobs:
             exit 0
           fi
           git commit -m "state: $(date -u '+%Y-%m-%d %H:%M UTC')"
-          git push
+          # Два прогона могут закончиться одновременно: подтягиваем чужой коммит и пробуем снова.
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push && exit 0
+            sleep 5
+          done
+          exit 1
 
       - name: Пульс (раз в сутки)
         run: |
@@ -85,5 +90,5 @@ jobs:
             date -u '+%Y-%m-%dT%H:%M:%SZ' > heartbeat.txt
             git add heartbeat.txt
             git commit -m "пульс"
-            git push
+            git pull --rebase --autostash origin main && git push
           fi
